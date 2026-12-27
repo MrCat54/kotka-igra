@@ -7,6 +7,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Ensure main.py exists
+        run: |
+          ls -la
+          if [ ! -f main.py ]; then
+            PYFILE=$(find . -maxdepth 3 -name "*.py" | head -n 1)
+            echo "Found python file: $PYFILE"
+            cp "$PYFILE" main.py
+          fi
+
       - name: Create buildozer.spec
         run: |
           cat << 'EOF' > buildozer.spec
