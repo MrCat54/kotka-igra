@@ -1,13 +1,25 @@
+import os
 import pygame
 import random
 import math
 import sys
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+os.chdir(BASE_DIR)
+
 pygame.init()
-pygame.mixer.init()
+try:
+    pygame.mixer.init()
+    SOUND_ENABLED = True
+except Exception:
+    SOUND_ENABLED = False
 
 WIDTH, HEIGHT = 800, 400
-screen = pygame.display.set_mode((WIDTH, HEIGHT), pygame.FULLSCREEN | pygame.SCALED)
+if sys.platform == "android" or "ANDROID_ARGUMENT" in os.environ:
+    screen = pygame.display.set_mode((WIDTH, HEIGHT), pygame.SCALED)
+else:
+    screen = pygame.display.set_mode((WIDTH, HEIGHT), pygame.FULLSCREEN | pygame.SCALED)
+
 pygame.display.set_caption("Моята Котка Игра")
 clock = pygame.time.Clock()
 
@@ -46,19 +58,44 @@ GOLD = (255, 200, 25)
 SIGN_POST = (90, 60, 30)
 DUST_COLOR = (230, 220, 198)
 
-jump_sound = pygame.mixer.Sound("pretzl-rubberballbouncing-251948.mp3")
-bark_sound = pygame.mixer.Sound("dragon-studio-dog-bark-382732.mp3")
-cat_hit_sound = pygame.mixer.Sound("cat_hit.mp3")
+class DummySound:
+    def play(self): pass
+    def stop(self): pass
+    def set_volume(self, v): pass
+    def get_length(self): return 1.0
 
-jump_sound.set_volume(0.6)
-bark_sound.set_volume(0.7)
-cat_hit_sound.set_volume(0.8)
+if SOUND_ENABLED:
+    try:
+        jump_sound = pygame.mixer.Sound("pretzl-rubberballbouncing-251948.mp3")
+        bark_sound = pygame.mixer.Sound("dragon-studio-dog-bark-382732.mp3")
+        cat_hit_sound = pygame.mixer.Sound("cat_hit.mp3")
+        jump_sound.set_volume(0.6)
+        bark_sound.set_volume(0.7)
+        cat_hit_sound.set_volume(0.8)
+        pygame.mixer.music.load("bitstream-sprint.mp3")
+        pygame.mixer.music.set_volume(0.4)
+        pygame.mixer.music.play(-1)
+    except Exception:
+        SOUND_ENABLED = False
+        jump_sound = bark_sound = cat_hit_sound = DummySound()
+else:
+    jump_sound = bark_sound = cat_hit_sound = DummySound()
 
 MUSIC_DELAY_EVENT = pygame.USEREVENT + 1
 
-pygame.mixer.music.load("bitstream-sprint.mp3")
-pygame.mixer.music.set_volume(0.4)
-pygame.mixer.music.play(-1)
+def play_music_loop():
+    if SOUND_ENABLED:
+        try:
+            pygame.mixer.music.play(-1)
+        except Exception:
+            pass
+
+def stop_music_loop():
+    if SOUND_ENABLED:
+        try:
+            pygame.mixer.music.stop()
+        except Exception:
+            pass
 
 cat_walking = pygame.image.load("cat1.png (1) (1).png").convert_alpha()
 cat_jumping = pygame.image.load("cat1.png").convert_alpha()
@@ -107,7 +144,6 @@ MIN_HOLE_DISTANCE = 520
 play_btn_rect = play_btn_img.get_rect(center=(400, 200))
 cat_rect = cat_walking.get_rect(bottomleft=(CAT_START_X, GROUND_Y))
 
-# БУТОНИ ЗА ТЕЛЕФОН / ТЪЧСКРИЙН
 btn_shift_rect = pygame.Rect(22, HEIGHT - 76, 120, 56)
 btn_jump_rect = pygame.Rect(WIDTH - 142, HEIGHT - 76, 120, 56)
 touch_shift = False
@@ -161,17 +197,24 @@ megacat_end_time = 0
 
 no_spawn_until = 0
 
-font_big = pygame.font.SysFont("Arial", 30, bold=True)
-font_med = pygame.font.SysFont("Arial", 20, bold=True)
-font_small = pygame.font.SysFont("Arial", 16, bold=True)
-font_sign = pygame.font.SysFont("Arial", 18, bold=True)
+def get_font(size):
+    try:
+        return pygame.font.SysFont("DejaVu Sans,Arial", size, bold=True)
+    except Exception:
+        return pygame.font.Font(None, size + 6)
+
+font_big = get_font(28)
+font_med = get_font(19)
+font_small = get_font(15)
+font_sign = get_font(18)
 game_state = "MENU"
 game_over_reason = ""
 
+HIGHSCORE_FILE = os.path.join(BASE_DIR, "highscore.txt")
 try:
-    with open("highscore.txt", "r") as f:
-        high_score = int(f.read())
-except:
+    with open(HIGHSCORE_FILE, "r") as f:
+        high_score = int(f.read().strip())
+except Exception:
     high_score = 0
 
 def save_high_score():
@@ -179,8 +222,11 @@ def save_high_score():
     current_int_score = int(score)
     if current_int_score > high_score:
         high_score = current_int_score
-        with open("highscore.txt", "w") as f:
-            f.write(str(high_score))
+        try:
+            with open(HIGHSCORE_FILE, "w") as f:
+                f.write(str(high_score))
+        except Exception:
+            pass
 
 def add_jump_hunger():
     global jumps_since_meal, game_state, game_over_reason
@@ -189,7 +235,7 @@ def add_jump_hunger():
         if jumps_since_meal >= 10:
             game_state = "GAME_OVER"
             game_over_reason = "Котката остана без енергия от скачане (глад)!"
-            pygame.mixer.music.play(-1)
+            play_music_loop()
             save_high_score()
 
 def trigger_jump():
@@ -223,7 +269,7 @@ def reset_game():
     game_state = "PLAYING"
     pygame.time.set_timer(MUSIC_DELAY_EVENT, 0)
     cat_hit_sound.stop()
-    pygame.mixer.music.stop()
+    stop_music_loop()
     dogs.clear()
     holes.clear()
     ground_piles.clear()
@@ -256,7 +302,6 @@ def reset_game():
     screen_shake = 0
     touch_shift = False
     active_shift_fingers.clear()
-
 def draw_environment(ox=0, oy=0):
     screen.blit(SKY_SURFACE, (ox, oy))
 
@@ -361,14 +406,14 @@ while True:
         if event.type == MUSIC_DELAY_EVENT:
             pygame.time.set_timer(MUSIC_DELAY_EVENT, 0)
             if game_state == "GAME_OVER":
-                pygame.mixer.music.play(-1)
+                play_music_loop()
 
         if event.type == pygame.FINGERDOWN:
             fx, fy = int(event.x * WIDTH), int(event.y * HEIGHT)
             if game_state == "MENU":
                 if play_btn_rect.collidepoint((fx, fy)):
                     game_state = "PLAYING"
-                    pygame.mixer.music.stop()
+                    stop_music_loop()
             elif game_state == "PLAYING":
                 if btn_shift_rect.collidepoint((fx, fy)) or fx < WIDTH // 2:
                     active_shift_fingers.add(event.finger_id)
@@ -384,7 +429,7 @@ while True:
             if game_state == "MENU":
                 if play_btn_rect.collidepoint(event.pos):
                     game_state = "PLAYING"
-                    pygame.mixer.music.stop()
+                    stop_music_loop()
             elif game_state == "PLAYING":
                 if btn_shift_rect.collidepoint(event.pos) or event.pos[0] < WIDTH // 2:
                     touch_shift = True
@@ -408,6 +453,7 @@ while True:
             elif game_state == "GAME_OVER":
                 if event.key == pygame.K_SPACE:
                     reset_game()
+
     keys = pygame.key.get_pressed()
     shift_pressed = keys[pygame.K_LSHIFT] or keys[pygame.K_RSHIFT] or touch_shift or (len(active_shift_fingers) > 0)
 
@@ -453,7 +499,7 @@ while True:
         screen.blit(title_txt, title_txt.get_rect(center=(400, 50)))
         screen.blit(record_text, record_text.get_rect(center=(400, 82)))
         
-        esc_text = font_small.render("SPACE / Клик за старт  |  ESC за изход", True, BLACK)
+        esc_text = font_small.render("SPACE / Докосни бутона за старт", True, BLACK)
         screen.blit(esc_text, esc_text.get_rect(center=(400, 365)))
 
     elif game_state == "PLAYING":
@@ -1195,7 +1241,7 @@ while True:
         final_rect = final_score.get_rect(center=(400, 215))
         screen.blit(final_score, final_rect)
 
-        restart_text = font_small.render("SPACE / Докосни екрана: Нова игра   |   ESC: Изход", True, (60, 70, 90))
+        restart_text = font_small.render("SPACE / Докосни екрана: Нова игра", True, (60, 70, 90))
         restart_rect = restart_text.get_rect(center=(400, 265))
         screen.blit(restart_text, restart_rect)
 
