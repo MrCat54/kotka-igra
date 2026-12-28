@@ -14,7 +14,7 @@ try:
 except Exception:
     SOUND_ENABLED = False
 
-WIDTH, HEIGHT = 800, 400
+screen = pygame.display.set_mode((800, 400), pygame.SCALED | pygame.FULLSCREEN)
 if sys.platform == "android" or "ANDROID_ARGUMENT" in os.environ:
     screen = pygame.display.set_mode((WIDTH, HEIGHT), pygame.SCALED)
 else:
@@ -210,7 +210,8 @@ font_sign = get_font(18)
 game_state = "MENU"
 game_over_reason = ""
 
-HIGHSCORE_FILE = os.path.join(BASE_DIR, "highscore.txt")
+HIGHSCORE_FILE = os.path.join(os.environ.get("ANDROID_PRIVATE", BASE_DIR), "highscore.txt")
+
 try:
     with open(HIGHSCORE_FILE, "r") as f:
         high_score = int(f.read().strip())
