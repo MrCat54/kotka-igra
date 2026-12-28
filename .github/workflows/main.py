@@ -3,6 +3,8 @@ import pygame
 import random
 import math
 import sys
+import traceback
+
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 os.chdir(BASE_DIR)
@@ -1246,5 +1248,16 @@ while True:
         restart_rect = restart_text.get_rect(center=(400, 265))
         screen.blit(restart_text, restart_rect)
 
-    pygame.display.flip()
+except Exception:
+    err = traceback.format_exc()
+    scr = pygame.display.set_mode((800, 400))
+    fnt = pygame.font.Font(None, 24)
+    while True:
+        scr.fill((0, 0, 0))
+        y = 10
+        for line in err.splitlines()[-14:]:
+            scr.blit(fnt.render(line, True, (255, 80, 80)), (10, y))
+            y += 26
+        pygame.display.flip()
+
     clock.tick(60)
