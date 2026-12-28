@@ -101,7 +101,7 @@ cat_walking = pygame.image.load("cat1.png (1) (1).png").convert_alpha()
 cat_jumping = pygame.image.load("cat1.png").convert_alpha()
 cat_fat = pygame.image.load("cat1.png (2) (1).png").convert_alpha()
 marvin_cat_img = pygame.image.load("Marvin_Cat.png").convert_alpha()
-dog_img = pygame.image.load("Mumbly3.webp").convert_alpha()
+dog_img = pygame.image.load("banjamin.png").convert_alpha()
 play_btn_img = pygame.image.load("play_btn.png").convert_alpha()
 
 cat_walking = pygame.transform.scale(cat_walking, (90, 90))
